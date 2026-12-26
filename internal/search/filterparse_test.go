@@ -108,3 +108,18 @@ func TestParseStringRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestValidAttribute(t *testing.T) {
+	valid := []string{"uid", "objectClass", "mail", "cn-x.y_z", "attribute;binary", "héllo"}
+	invalid := []string{"", "(uid", "uid=*", "a b", "uid=password", "*", "|(uid"}
+	for _, name := range valid {
+		if !ValidAttribute(name) {
+			t.Errorf("ValidAttribute(%q) = false, want true", name)
+		}
+	}
+	for _, name := range invalid {
+		if ValidAttribute(name) {
+			t.Errorf("ValidAttribute(%q) = true, want false", name)
+		}
+	}
+}

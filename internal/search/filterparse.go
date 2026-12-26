@@ -161,6 +161,18 @@ func hexValue(b byte) (byte, bool) {
 	return 0, false
 }
 
+func ValidAttribute(attribute string) bool {
+	if attribute == "" {
+		return false
+	}
+	for i := 0; i < len(attribute); i++ {
+		if !isAttrChar(attribute[i]) {
+			return false
+		}
+	}
+	return true
+}
+
 func isAttrChar(c byte) bool {
 	switch {
 	case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9':
