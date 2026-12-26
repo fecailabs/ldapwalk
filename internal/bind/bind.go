@@ -12,6 +12,7 @@ const (
 	OperationsError         = 1
 	ProtocolError           = 2
 	TimeLimitExceeded       = 3
+	SizeLimitExceeded       = 4
 	AuthMethodNotSupported  = 7
 	StrongerAuthRequired    = 8
 	Referral                = 10

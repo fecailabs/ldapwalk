@@ -21,6 +21,10 @@ func sampleEntries() []search.Entry {
 	}
 }
 
+func doneOK() search.Done {
+	return search.Done{}
+}
+
 func TestEntriesText(t *testing.T) {
 	want := "dn: cn=admin,dc=corp,dc=local\n" +
 		"uid: admin\n" +
@@ -31,19 +35,26 @@ func TestEntriesText(t *testing.T) {
 		"objectClass: domain\n" +
 		"\n" +
 		"count: 2\n"
-	if got := EntriesText(sampleEntries()); got != want {
+	if got := EntriesText(sampleEntries(), false); got != want {
 		t.Errorf("EntriesText = %q, want %q", got, want)
 	}
 }
 
 func TestEntriesTextEmpty(t *testing.T) {
-	if got := EntriesText(nil); got != "count: 0\n" {
+	if got := EntriesText(nil, false); got != "count: 0\n" {
 		t.Errorf("EntriesText(nil) = %q", got)
 	}
 }
 
+func TestEntriesTextTruncated(t *testing.T) {
+	got := EntriesText(nil, true)
+	if !strings.HasSuffix(got, "count: 0\nnote: sizeLimitExceeded, results truncated\n") {
+		t.Errorf("EntriesText(truncated) = %q", got)
+	}
+}
+
 func TestEntriesJSONShape(t *testing.T) {
-	data, err := Entries(sampleEntries(), true)
+	data, err := Entries(sampleEntries(), doneOK(), true)
 	if err != nil {
 		t.Fatalf("Entries: %v", err)
 	}
@@ -56,6 +67,8 @@ func TestEntriesJSONShape(t *testing.T) {
 				Values []string `json:"values"`
 			} `json:"attributes"`
 		} `json:"entries"`
+		ResultCode int  `json:"resultCode"`
+		Truncated  bool `json:"truncated"`
 	}
 	if err := json.Unmarshal(data, &document); err != nil {
 		t.Fatalf("unmarshal: %v", err)
@@ -72,10 +85,23 @@ func TestEntriesJSONShape(t *testing.T) {
 	if len(document.Entries[0].Attributes) != 2 || document.Entries[0].Attributes[0].Values[0] != "admin" {
 		t.Errorf("attributes = %+v", document.Entries[0].Attributes)
 	}
+	if document.ResultCode != 0 || document.Truncated {
+		t.Errorf("status = %d %v", document.ResultCode, document.Truncated)
+	}
+}
+
+func TestEntriesJSONTruncated(t *testing.T) {
+	data, err := Entries(sampleEntries(), search.Done{ResultCode: 4}, true)
+	if err != nil {
+		t.Fatalf("Entries: %v", err)
+	}
+	if !strings.Contains(string(data), `"truncated": true`) || !strings.Contains(string(data), `"resultCode": 4`) {
+		t.Errorf("truncation flags missing: %s", data)
+	}
 }
 
 func TestEntriesJSONEmptyIsEmptySlice(t *testing.T) {
-	data, err := Entries(nil, true)
+	data, err := Entries(nil, doneOK(), true)
 	if err != nil {
 		t.Fatalf("Entries: %v", err)
 	}

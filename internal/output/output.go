@@ -18,21 +18,29 @@ func JSON(value any) ([]byte, error) {
 }
 
 type entriesDocument struct {
-	Count   int            `json:"count"`
-	Entries []search.Entry `json:"entries"`
+	Count      int            `json:"count"`
+	Entries    []search.Entry `json:"entries"`
+	ResultCode int            `json:"resultCode"`
+	Truncated  bool           `json:"truncated"`
 }
 
-func Entries(entries []search.Entry, asJSON bool) ([]byte, error) {
+func Entries(entries []search.Entry, done search.Done, asJSON bool) ([]byte, error) {
+	truncated := done.ResultCode == sizeLimitExceeded
 	if asJSON {
 		if entries == nil {
 			entries = []search.Entry{}
 		}
-		return JSON(entriesDocument{Count: len(entries), Entries: entries})
+		return JSON(entriesDocument{
+			Count:      len(entries),
+			Entries:    entries,
+			ResultCode: done.ResultCode,
+			Truncated:  truncated,
+		})
 	}
-	return []byte(EntriesText(entries)), nil
+	return []byte(EntriesText(entries, truncated)), nil
 }
 
-func EntriesText(entries []search.Entry) string {
+func EntriesText(entries []search.Entry, truncated bool) string {
 	var b strings.Builder
 	for _, entry := range entries {
 		fmt.Fprintf(&b, "dn: %s\n", entry.DN)
@@ -44,8 +52,13 @@ func EntriesText(entries []search.Entry) string {
 		b.WriteString("\n")
 	}
 	fmt.Fprintf(&b, "count: %d\n", len(entries))
+	if truncated {
+		b.WriteString("note: sizeLimitExceeded, results truncated\n")
+	}
 	return b.String()
 }
+
+const sizeLimitExceeded = 4
 
 func Probe(report probe.Report, asJSON bool) ([]byte, error) {
 	if asJSON {
