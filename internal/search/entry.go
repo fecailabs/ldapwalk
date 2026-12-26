@@ -9,13 +9,13 @@ import (
 )
 
 type Attribute struct {
-	Name   string
-	Values []string
+	Name   string   `json:"name"`
+	Values []string `json:"values"`
 }
 
 type Entry struct {
-	DN         string
-	Attributes []Attribute
+	DN         string      `json:"dn"`
+	Attributes []Attribute `json:"attributes"`
 }
 
 type Done struct {
