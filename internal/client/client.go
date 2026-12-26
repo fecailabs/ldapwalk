@@ -100,6 +100,10 @@ func (c *Conn) Close() error {
 	return c.conn.Close()
 }
 
+func (c *Conn) Addr() string {
+	return c.conn.RemoteAddr().String()
+}
+
 func (c *Conn) reserve() int {
 	id := c.next
 	c.next++
